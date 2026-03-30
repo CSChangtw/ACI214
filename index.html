@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#2c3e50">
+    <title>ACI 214 混凝土品質管制圖 (V2.01)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --bg: #f0f2f5;
+                --tab1: #2980b9; --tab2: #16a085; --tab3: #8e44ad; --tab4: #c0392b; }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, sans-serif;
+            margin: 0; padding: 8px;
+            background: var(--bg); color: #333; font-size: 15px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 14px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+
+        /* ══ 標題列 ══ */
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 10px; margin-bottom: 0; }
+        h1 { margin: 0; font-size: 1.1rem; color: var(--primary); line-height: 1.3; }
+
+        /* ══ 分頁導覽列 ══ */
+        .tab-nav {
+            display: flex; gap: 0; margin: 12px 0 0;
+            border-bottom: 3px solid #ddd;
+            overflow-x: auto; -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .tab-nav::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            flex: 1 0 auto;
+            min-width: 70px; min-height: 48px;
+            padding: 8px 10px;
+            border: none; border-bottom: 3px solid transparent;
+            background: #f8f9fa; color: #666;
+            font-size: 13px; font-weight: bold; cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+            margin-bottom: -3px;
+            border-radius: 6px 6px 0 0;
+            -webkit-appearance: none;
+        }
+        .tab-btn:hover { background: #ecf0f1; color: #333; }
+        .tab-btn.active { color: #fff; border-bottom-color: transparent; }
+        .tab-btn[data-tab="1"].active { background: var(--tab1); border-bottom-color: var(--tab1); }
+        .tab-btn[data-tab="2"].active { background: var(--tab2); border-bottom-color: var(--tab2); }
+        .tab-btn[data-tab="3"].active { background: var(--tab3); border-bottom-color: var(--tab3); }
+        .tab-btn[data-tab="4"].active { background: var(--tab4); border-bottom-color: var(--tab4); }
+
+        /* ══ 分頁內容 ══ */
+        .tab-pane { display: none; padding: 16px 0 0; }
+        .tab-pane.active { display: block; }
+
+        /* ══ 通用按鈕 ══ */
+        .btn {
+            min-height: 48px; padding: 10px 18px;
+            border: none; border-radius: 7px;
+            color: #fff; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            transition: transform 0.1s, box-shadow 0.1s;
+            font-size: 14px; -webkit-appearance: none;
+            white-space: nowrap;
+        }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+        .btn-blue   { background: var(--primary); }
+        .btn-green  { background: #27ae60; }
+        .btn-red    { background: #c0392b; }
+        .btn-orange { background: #f39c12; }
+        .btn-purple { background: #8e44ad; }
+        .btn-teal   { background: #16a085; }
+        .btn-indigo { background: #2980b9; }
+
+        /* 按鈕列 */
+        .btn-bar {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            padding: 12px; background: #ecf0f1; border-radius: 8px;
+            margin-bottom: 14px;
+        }
+        .btn-bar .btn { flex: 1 1 auto; }
+
+        /* ══ 參數面板 ══ */
+        .panel { background: #ecf0f1; padding: 12px; border-radius: 8px; margin-bottom: 14px;
+                 display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+        .input-grp { display: flex; flex-direction: column; }
+        .input-grp label { font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; }
+        .input-grp select, .input-grp input {
+            padding: 10px 8px; border: 1px solid #ccc; border-radius: 6px;
+            font-size: 15px; min-height: 44px;
+        }
+
+        /* ══ 統計卡片 ══ */
+        .dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+        @media (min-width: 600px) { .dashboard { grid-template-columns: repeat(4, 1fr); } }
+        .card { background: #fff; padding: 12px; border: 1px solid #eee; border-left: 5px solid var(--accent); border-radius: 5px; }
+        .card .lbl { font-size: 0.78rem; color: #7f8c8d; }
+        .card .val { font-size: 1.35rem; font-weight: bold; color: var(--primary); margin: 4px 0; }
+
+        /* ══ 圖例 ══ */
+        .anomaly-legend { display: flex; flex-wrap: wrap; gap: 10px; background: #fff9f0; padding: 10px; border: 1px dashed #f39c12; border-radius: 5px; margin-bottom: 14px; font-size: 12px; }
+        .leg-item { display: flex; align-items: center; gap: 5px; }
+        .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #000; display: inline-block; flex-shrink: 0; }
+
+        /* ══ ACI 等級表 ══ */
+        .std-box { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 14px; border: 1px solid #ddd; border-radius: 6px; }
+        table.std-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 560px; }
+        table.std-tbl th { background: var(--primary); color: #fff; padding: 9px 6px; }
+        table.std-tbl td { border: 1px solid #eee; padding: 7px 5px; text-align: center; }
+        .highlight { background-color: #fff3cd !important; font-weight: bold; border: 3px solid #f39c12 !important; color: #d35400; }
+
+        /* ══ 管制圖 ══ */
+        .charts-area { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 16px; }
+        @media (min-width: 900px) { .charts-area { grid-template-columns: 1fr 1fr; } }
+        .chart-wrap { background: #fff; padding: 8px; border: 1px solid #ddd; border-radius: 8px; height: 260px; position: relative; }
+        @media (min-width: 600px) { .chart-wrap { height: 320px; } }
+
+        /* ══ 資料表 ══ */
+        .data-box { overflow-x: auto; -webkit-overflow-scrolling: touch; max-height: 500px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 14px; }
+        table.data-tbl { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        table.data-tbl th { background: var(--primary); color: #fff; padding: 10px 8px; position: sticky; top: 0; z-index: 10; white-space: nowrap; font-size: 13px; }
+        table.data-tbl td { padding: 7px 5px; border-bottom: 1px solid #eee; text-align: center; font-size: 13px; }
+        .inp-cell { width: 52px; min-height: 38px; text-align: center; padding: 4px; border: 1px solid #ccc; border-radius: 4px; background: #fffde7; font-size: 16px; }
+        .date-cell { width: 130px; min-height: 38px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        .scroll-hint { display: none; font-size: 11px; color: #999; text-align: right; margin-bottom: 4px; }
+        @media (max-width: 600px) { .scroll-hint { display: block; } }
+
+        /* 署名 */
+        .credit { border-left: 20px solid #f39c12; padding: 6px 10px; margin-top: 8px; font-size: 0.9rem; color: #555; }
+
+        /* ══ 圖表分析結果框 ══ */
+        .chart-analysis {
+            background: #f8f9fa; border: 1px solid #ddd; border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 10px 14px; font-size: 0.88rem; line-height: 1.8; color: #333;
+            min-height: 28px;
+        }
+
+        /* ══════════════════════════════════════════
+           列印報告覆蓋層
+        ══════════════════════════════════════════ */
+        #printReport {
+            display: none; pointer-events: none;
+            position: fixed; inset: 0;
+            background: #fff; z-index: 9999;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 16px;
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+            font-size: 15px;
+        }
+        #printReport.show { display: block; pointer-events: auto; }
+        .rpt-toolbar {
+            display: flex; gap: 10px; justify-content: flex-end;
+            margin-bottom: 12px; position: sticky; top: 0;
+            background: #fff; padding: 8px 0; border-bottom: 1px solid #ddd; z-index: 100;
+        }
+        .rpt-toolbar button { min-height: 44px; padding: 8px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; color: #fff; }
+        .rpt-btn-print { background: #2c3e50; }
+        .rpt-btn-close { background: #c0392b; }
+
+        .rpt-header { text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 12px; margin-bottom: 18px; }
+        .rpt-title  { font-size: 1.45rem; font-weight: bold; color: #2c3e50; }
+        .rpt-sub    { font-size: 1rem; color: #555; margin-top: 8px; line-height: 1.8; }
+        .rpt-section { margin-bottom: 20px; }
+        .rpt-section h4 { margin: 0 0 10px 0; font-size: 1.05rem; color: #2c3e50; border-left: 5px solid #3498db; padding-left: 8px; }
+        .rpt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+        .rpt-card { border: 1px solid #ddd; border-left: 4px solid #3498db; border-radius: 4px; padding: 10px 12px; }
+        .rpt-card .lbl { font-size: 0.82rem; color: #888; }
+        .rpt-card .val { font-size: 1.3rem; font-weight: bold; color: #2c3e50; margin: 3px 0; }
+        .rpt-charts { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+        .rpt-chart-wrap { width: 100%; page-break-inside: avoid; break-inside: avoid; }
+        .rpt-chart-img  { width: 100%; border: 1px solid #ddd; border-radius: 5px; display: block; }
+        .rpt-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 14px; }
+        .rpt-tbl th { background: #2c3e50; color: #fff; padding: 8px 5px; white-space: nowrap; }
+        .rpt-tbl td { border: 1px solid #ddd; padding: 7px 5px; text-align: center; }
+        .rpt-tbl tr:nth-child(even) td { background: #f8f9fa; }
+        .rpt-std table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .rpt-std th { background: #2c3e50; color: #fff; padding: 9px 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .rpt-std td { border: 1px solid #ddd; padding: 8px 6px; text-align: center; }
+        .rpt-std .highlight { background: #fff3cd !important; font-weight: bold; border: 2px solid #f39c12 !important; color: #d35400; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .rpt-footer { text-align: center; font-size: 0.85rem; color: #999; border-top: 1px solid #ddd; padding-top: 10px; margin-top: 18px; }
+        .rpt-page-break { display: none; }
+        .rpt-legend { display: flex; flex-wrap: wrap; gap: 10px; background: #fff9f0; padding: 10px 12px; border: 1px dashed #f39c12; border-radius: 5px; margin-bottom: 14px; font-size: 0.88rem; }
+        .rpt-legend strong { width: 100%; font-size: 0.9rem; }
+        .rpt-leg-item { display: flex; align-items: center; gap: 6px; }
+        .rpt-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #000; display: inline-block; flex-shrink: 0; }
+
+        /* ══════════════════════════════════════════
+           @media print
+        ══════════════════════════════════════════ */
+        @media print {
+            @page { size: A4 portrait; margin: 12mm 10mm 12mm 10mm; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            body > * { display: none !important; }
+            #printReport { display: block !important; position: static !important; overflow: visible !important; padding: 0 !important; pointer-events: none; z-index: auto !important; font-size: 13pt; }
+            .rpt-toolbar { display: none !important; }
+            .rpt-page-break { display: block !important; page-break-before: always !important; break-before: always !important; height: 0; }
+            .chart-c1 { page-break-before: auto;   break-before: auto;   }
+            .chart-c2 { page-break-before: always;  break-before: always;  }
+            .chart-c3 { page-break-before: auto;   break-before: auto;   }
+            .chart-c4 { page-break-before: always;  break-before: always;  }
+            .rpt-chart-wrap { page-break-inside: avoid !important; break-inside: avoid !important; width: 100% !important; }
+            .rpt-chart-img  { width: 100% !important; max-width: 100% !important; }
+            .rpt-section-nobreak { page-break-inside: avoid; break-inside: avoid; }
+            .rpt-tbl thead { display: table-header-group; }
+            .rpt-tbl tbody tr { page-break-inside: avoid; }
+        }
+    </style>
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <meta name="apple-mobile-web-app-title" content="CsQC">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(r => console.log('SW registered:', r.scope))
+            .catch(e => console.warn('SW registration failed:', e));
+        });
+      }
+    </script>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ══ 標題列 ══ -->
+    <header>
+        <h1>ACI 214 混凝土品質管制圖 (V2.01)</h1>
+    </header>
+
+    <!-- ══ 分頁導覽 ══ -->
+    <nav class="tab-nav" role="tablist">
+        <button class="tab-btn active" data-tab="1" onclick="switchTab(1)">📝 數據輸入</button>
+        <button class="tab-btn"        data-tab="2" onclick="switchTab(2)">📊 統計評級</button>
+        <button class="tab-btn"        data-tab="3" onclick="switchTab(3)">📈 管制圖表</button>
+        <button class="tab-btn"        data-tab="4" onclick="switchTab(4)">🖨️ 報告列印</button>
+    </nav>
+
+    <!-- ══════════════════════════════
+         分頁 1：數據輸入
+    ══════════════════════════════ -->
+    <div id="tab1" class="tab-pane active">
+
+        <!-- 功能按鍵列 -->
+        <div class="btn-bar">
+            <button type="button" class="btn btn-orange" onclick="openFile()">📂 開啟舊檔</button>
+            <button type="button" class="btn btn-green"  onclick="loadDemo()">📋 載入範例</button>
+            <button type="button" class="btn btn-red"    onclick="resetAll()">🗑️ 清空資料</button>
+            <button type="button" class="btn btn-blue"   onclick="addRow()">＋ 新增一列</button>
+            <button type="button" class="btn btn-indigo" onclick="runAndGo(2)">📊 計算並查看統計</button>
+            <input type="file" id="fileInput" style="display:none" accept=".json,application/json" onchange="handleFileSelect(event)">
+        </div>
+
+        <!-- 參數設定 -->
+        <div class="panel">
+            <div class="input-grp">
+                <label>設計強度 fc'（kgf/cm²）</label>
+                <select id="fc" onchange="runAnalysis()">
+                    <option value="175">175</option><option value="210">210</option>
+                    <option value="245">245</option><option value="280" selected>280</option>
+                    <option value="350">350</option><option value="420">420</option><option value="560">560</option>
+                </select>
+            </div>
+            <div class="input-grp">
+                <label>需求強度 fcr'（自動計算）</label>
+                <input type="number" id="fcr" readonly style="background:#f4f6f7; border:1px solid #ccc; font-weight:bold; color:#27ae60;">
+            </div>
+            <div class="input-grp">
+                <label>每組試體個數</label>
+                <select id="cylinders" onchange="onCylindersChange()">
+                    <option value="2">2 個（d2＝1.128）</option>
+                    <option value="3" selected>3 個（d2＝1.693）</option>
+                    <option value="4">4 個（d2＝2.059）</option>
+                    <option value="5">5 個（d2＝2.326）</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 抗壓強度數據表 -->
+        <div class="data-box">
+            <h3 style="border-left:10px solid #f39c12; padding-left:10px; font-size:1rem; margin:8px 0 4px;">抗壓強度數據表</h3>
+            <p class="scroll-hint">← 左右滑動查看更多欄位 →</p>
+            <table class="data-tbl">
+                <thead>
+                    <tr id="tbl-head-inputs">
+                        <th>No.</th><th>試驗日期</th>
+                        <th>X1</th><th>X2</th><th>X3</th>
+                        <th style="background:#34495e;">平均</th><th style="background:#34495e;">全距</th>
+                        <th>MA(3)</th><th>MR(10)</th><th>CUSUM</th>
+                        <th>個別判評</th><th>平均判評</th><th>MR評級</th><th>CUSUM</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+
+        <!-- 底部操作列 -->
+        <div class="btn-bar" style="margin-top:0;">
+            <button type="button" class="btn btn-blue"   onclick="addRow()">＋ 新增一列</button>
+            <button type="button" class="btn btn-indigo" onclick="runAndGo(2)">📊 計算並查看統計</button>
+            <button type="button" class="btn btn-purple" onclick="saveFile()">💾 儲存檔案</button>
+        </div>
+
+    </div><!-- /tab1 -->
+
+    <!-- ══════════════════════════════
+         分頁 2：統計評級
+    ══════════════════════════════ -->
+    <div id="tab2" class="tab-pane">
+
+        <div class="btn-bar">
+            <button type="button" class="btn btn-indigo" onclick="runAnalysis()">🔄 重新計算</button>
+            <button type="button" class="btn btn-blue"   onclick="switchTab(1)">← 返回數據輸入</button>
+            <button type="button" class="btn btn-purple" onclick="runAndGo(3)">📈 查看管制圖表 →</button>
+        </div>
+
+        <!-- 統計摘要 -->
+        <h3 style="border-left:8px solid #3498db; padding-left:10px; font-size:1rem; margin:0 0 10px;">統計摘要</h3>
+        <div id="dash" class="dashboard"></div>
+
+        <!-- ACI 評級 -->
+        <h3 style="border-left:8px solid #e67e22; padding-left:10px; font-size:1rem; margin:0 0 10px;">ACI 214R-11 品質管制等級評定</h3>
+        <div class="std-box">
+            <table class="std-tbl">
+                <thead>
+                    <tr>
+                        <th rowspan="2">評估項目<br><span id="std-mode" style="font-size:0.8em; color:#f1c40f;"></span></th>
+                        <th colspan="5">管制等級 (ACI 214R-11)</th>
+                    </tr>
+                    <tr>
+                        <th style="background:#27ae60">Excellent<br>很好</th>
+                        <th style="background:#2ecc71">Very Good<br>好</th>
+                        <th style="background:#3498db">Good<br>正常</th>
+                        <th style="background:#f39c12">Fair<br>差</th>
+                        <th style="background:#c0392b">Poor<br>很差</th>
+                    </tr>
+                </thead>
+                <tbody><tr id="row-overall"></tr><tr id="row-within"></tr></tbody>
+            </table>
+        </div>
+
+        <!-- 自動判讀結果（評級＋綜合建議） -->
+        <h3 style="border-left:8px solid #8e44ad; padding-left:10px; font-size:1rem; margin:0 0 10px;">🤖 評級結果與綜合建議</h3>
+        <div id="auto-analysis" style="background:#f8f9fa; border:1px solid #ddd; border-radius:8px; padding:14px; font-size:0.93rem; line-height:1.9; color:#333; min-height:60px;">
+            <span style="color:#aaa;">尚未計算，請先輸入數據並點擊「重新計算」。</span>
+        </div>
+
+    </div><!-- /tab2 -->
+
+    <!-- ══════════════════════════════
+         分頁 3：管制圖表
+    ══════════════════════════════ -->
+    <div id="tab3" class="tab-pane">
+
+        <div class="btn-bar">
+            <button type="button" class="btn btn-indigo" onclick="forceRedrawCharts()">🔄 更新圖表</button>
+            <button type="button" class="btn btn-blue"   onclick="switchTab(2)">← 返回統計評級</button>
+            <button type="button" class="btn btn-teal"   onclick="runAndGo(4)">🖨️ 列印報告 →</button>
+        </div>
+
+        <!-- 圖例 -->
+        <div class="anomaly-legend">
+            <strong>數據點圖例：</strong>
+            <div class="leg-item"><span class="dot" style="border-color:#003366; background:#d3d3d3;"></span> 正常點</div>
+            <div class="leg-item"><span class="dot" style="border-color:#e74c3c; background:#fadbd8;"></span> 強度過低/CUSUM偏低</div>
+            <div class="leg-item"><span class="dot" style="border-color:#e67e22; background:#fdebd0;"></span> 強度超高 (fcr'+35)</div>
+            <div class="leg-item"><span class="dot" style="border-color:#3498db; background:#ebf5fb;"></span> CUSUM偏高</div>
+            <div class="leg-item"><span class="dot" style="border-color:#8e44ad; background:#8e44ad;"></span> 精度差(V>5%)</div>
+            <div class="leg-item"><span class="dot" style="border-color:#e74c3c; background:#e74c3c;"></span> 精度很差(V>6%)</div>
+            <div class="leg-item"><span class="dot" style="border-color:#00008B; background:#FFFFE0;"></span> 連續5點上升/下降</div>
+            <div class="leg-item"><span class="dot" style="border-color:#8B4513; background:#FFCC00;"></span> 連續7點上升/下降</div>
+        </div>
+
+        <!-- 四張圖，各圖下方有分析結果區 -->
+        <div class="charts-area">
+            <div>
+                <div class="chart-wrap"><canvas id="c1"></canvas></div>
+                <div id="ca-c1" class="chart-analysis"></div>
+            </div>
+            <div>
+                <div class="chart-wrap"><canvas id="c2"></canvas></div>
+                <div id="ca-c2" class="chart-analysis"></div>
+            </div>
+            <div>
+                <div class="chart-wrap"><canvas id="c3"></canvas></div>
+                <div id="ca-c3" class="chart-analysis"></div>
+            </div>
+            <div>
+                <div class="chart-wrap"><canvas id="c4"></canvas></div>
+                <div id="ca-c4" class="chart-analysis"></div>
+            </div>
+        </div>
+
+    </div><!-- /tab3 -->
+
+    <!-- ══════════════════════════════
+         分頁 4：報告列印
+    ══════════════════════════════ -->
+    <div id="tab4" class="tab-pane">
+
+        <div class="btn-bar">
+            <button type="button" class="btn btn-teal"   onclick="printReport()">👁️ 預覽報告</button>
+            <button type="button" class="btn btn-indigo" onclick="downloadPDF()">📥 下載 PDF</button>
+            <button type="button" class="btn btn-purple" onclick="saveFile()">💾 儲存數據檔案</button>
+            <button type="button" class="btn btn-blue"   onclick="switchTab(3)">← 返回管制圖表</button>
+        </div>
+
+        <div style="background:#f8f9fa; border:1px solid #ddd; border-radius:8px; padding:16px; font-size:0.95rem; color:#555; line-height:1.8;">
+            <p style="margin:0 0 10px; font-weight:bold; color:#2c3e50; font-size:1rem;">📋 報告輸出說明</p>
+            <p style="margin:0 0 6px;">
+                <b>👁️ 預覽報告</b>：在螢幕上預覽完整報告，可捲動查閱所有內容。<br>
+                預覽模式下可點「🖨️ 列印」使用系統列印功能（電腦/平板建議用此方式匯出 PDF）。
+            </p>
+            <p style="margin:0 0 6px;">
+                <b>📥 下載 PDF</b>：直接產生 PDF 檔案並儲存至裝置，<b>無需列印對話框，相容 Android APP 環境</b>。
+            </p>
+            <p style="margin:8px 0 0; color:#888; font-size:0.88rem;">報告內容：表頭資訊 → 評級標準 → 統計摘要 → 自動判讀 → 抗壓強度數據明細 → 四張管制圖</p>
+        </div>
+        <div id="pdf-status" style="display:none; margin-top:12px; padding:12px 16px; border-radius:8px; font-size:0.95rem; font-weight:bold;"></div>
+
+    </div><!-- /tab4 -->
+
+    <div class="credit">程式設計：高科大張朝順</div>
+
+</div><!-- /container -->
+
+<script>
+    let charts = {};
+
+    /* ── 分頁切換 ── */
+    function switchTab(n) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', +b.dataset.tab === n));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab' + n));
+        // 切換到圖表頁時重繪（Canvas 可能因 display:none 時尺寸為 0）
+        if (n === 3) { setTimeout(runAnalysis, 80); }
+    }
+
+    /* ── d2 查表（依試體個數） ── */
+    const D2_MAP = { '2': 1.128, '3': 1.693, '4': 2.059, '5': 2.326 };
+    function getD2() { return D2_MAP[document.getElementById('cylinders').value] || 1.693; }
+    function getCylNum() { return parseInt(document.getElementById('cylinders').value) || 3; }
+
+    /* ── 每組試體數變更：更新表頭 + 重建列 + 重新計算 ── */
+    function onCylindersChange() {
+        updateTableHeader();
+        rebuildRows();
+        runAnalysis();
+    }
+
+    /* ── 動態更新資料表欄位表頭 ── */
+    function updateTableHeader() {
+        const n = getCylNum();
+        let xCols = '';
+        for (let i = 1; i <= n; i++) xCols += `<th>X${i}</th>`;
+        document.getElementById('tbl-head-inputs').innerHTML =
+            `<th>No.</th><th>試驗日期</th>${xCols}` +
+            `<th style="background:#34495e;">平均</th><th style="background:#34495e;">全距</th>` +
+            `<th>MA(3)</th><th>MR(10)</th><th>CUSUM</th>` +
+            `<th>個別判評</th><th>平均判評</th><th>MR評級</th><th>CUSUM</th>`;
+    }
+
+    /* ── 重建所有列（保留現有數值，補齊或截斷至新欄數） ── */
+    function rebuildRows() {
+        const n   = getCylNum();
+        const tbody = document.getElementById('tbody');
+        const existing = [...tbody.querySelectorAll('tr')];
+        // 收集現有數值
+        const saved = existing.map(function(row) {
+            var dtEl = row.querySelector('.test-date');
+            return {
+                date: dtEl ? dtEl.value : '',
+                vals: [1,2,3,4,5].map(function(i) {
+                    var el = row.querySelector('.v' + i);
+                    return el ? el.value : '';
+                })
+            };
+        });
+        tbody.innerHTML = '';
+        saved.forEach((s, i) => addHtmlRow(i+1, s.vals, false, s.date));
+    }
+    /* ── 計算後跳頁 ── */
+    function runAndGo(n) { runAnalysis(); switchTab(n); }
+
+    /* ── 管制圖強制重繪（解決 canvas 尺寸為 0 問題） ── */
+    function forceRedrawCharts() {
+        // 確保 tab3 是顯示狀態
+        document.querySelectorAll('.tab-btn').forEach(function(b) {
+            b.classList.toggle('active', b.dataset.tab === '3');
+        });
+        document.querySelectorAll('.tab-pane').forEach(function(p) {
+            p.classList.toggle('active', p.id === 'tab3');
+        });
+        setTimeout(runAnalysis, 80);
+    }
+
+    const COLORS = {
+        normalBorder: '#003366', normalFill: '#d3d3d3',
+        alertBorder: '#e74c3c', alertFill: '#fadbd8',
+        warnBorder: '#e67e22', warnFill: '#fdebd0',
+        cusumHighBorder: '#3498db', cusumHighFill: '#ebf5fb',
+        trend5Border: '#00008B', trend5Fill: '#FFFFE0',
+        trend7Border: '#8B4513', trend7Fill: '#FFCC00',
+        rangeV5: '#8e44ad', rangeV6: '#e74c3c',
+        line: '#2c3e50', fc: '#c0392b', fcr: '#27ae60', maPlus: '#8e44ad', black: '#000000'
+    };
+
+    window.onload = function() { 
+        updateTableHeader();   // 依預設試體數初始化表頭
+        setTimeout(() => {
+            try {
+                const lastData = localStorage.getItem('aci214_last_save');
+                if (lastData) loadFromJSON(JSON.parse(lastData));
+                else loadDemo(); 
+            } catch(e) { loadDemo(); }
+        }, 150);
+    };
+
+    function openFile() { document.getElementById('fileInput').click(); }
+
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) { 
+            try { 
+                loadFromJSON(JSON.parse(e.target.result));
+                alert('✅ 數據讀取成功！\n\n已載入歷史紀錄，圖表已自動更新。');
+            } catch (err) { alert('❌ 讀取失敗！\n\n所選檔案格式不符，請確認為本程式匯出的 .json 檔案。'); }
+            finally { document.getElementById('fileInput').value = ''; } // 修正手機端重複選取問題
+        };
+        reader.readAsText(file);
+    }
+
+    function loadFromJSON(json) {
+        if (!json) return;
+        document.getElementById('fc').value       = json.fc        || "280";
+        document.getElementById('cylinders').value = json.cylinders || "3";
+        updateTableHeader();
+        const tbody = document.getElementById('tbody');
+        tbody.innerHTML = '';
+        if (json.data) json.data.forEach((d, i) => {
+            // 相容舊檔（v1/v2/v3 單獨欄）及新檔（vals 陣列）
+            const vals = d.vals ? d.vals : [d.v1||'', d.v2||'', d.v3||'', d.v4||'', d.v5||''];
+            addHtmlRow(i + 1, vals, false, d.date || '');
+        });
+        runAnalysis();
+    }
+
+    function saveFile() {
+        const cylN = getCylNum();
+        const rows = document.querySelectorAll('#tbody tr');
+        let dataExport = [];
+        rows.forEach(row => {
+            const vals     = [];
+            let   hasData  = false;
+            for (let i = 1; i <= cylN; i++) {
+                var vEl = row.querySelector('.v' + i);
+                var v   = vEl ? vEl.value : '';
+                vals.push(v);
+                if (v) hasData = true;
+            }
+            var dtEl2    = row.querySelector('.test-date');
+            const testDate = dtEl2 ? dtEl2.value : '';
+            if (hasData || testDate) dataExport.push({ vals, date: testDate });
+        });
+        const config      = { fc: document.getElementById('fc').value, cylinders: document.getElementById('cylinders').value, data: dataExport };
+        const fileContent = JSON.stringify(config, null, 2);
+        localStorage.setItem('aci214_last_save', fileContent);
+        const now     = new Date();
+        const dateStr = now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
+        const fileName = `CsQC${dateStr}.json`;
+        const blob = new Blob([fileContent], { type: 'application/json' });
+        const url  = window.URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url; a.download = fileName; a.style.display = 'none';
+        document.body.appendChild(a);
+        a.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, view:window }));
+        setTimeout(() => {
+            document.body.removeChild(a); window.URL.revokeObjectURL(url);
+            alert('✅ 儲存成功！\n\n檔案名稱：' + fileName + '\n\n請至裝置下載資料夾確認檔案。');
+        }, 500);
+    }
+
+    function loadDemo() {
+        const n = getCylNum();
+        // 以 3 個試體為基礎的範例資料（平均值 x, 全距 r）
+        const demoData = [{x:286,r:6},{x:220,r:8},{x:254,r:6},{x:285,r:17},{x:295,r:3},
+                          {x:254,r:4},{x:243,r:2},{x:353,r:34},{x:349,r:10},{x:327,r:17}];
+        const tbody = document.getElementById('tbody');
+        tbody.innerHTML = '';
+        const today = new Date().toISOString().split('T')[0];
+        demoData.forEach((d, i) => {
+            // 依試體數生成對稱分布的模擬值
+            const base = d.x, step = d.r / Math.max(n-1, 1);
+            const vals = [];
+            for (let k = 0; k < n; k++) vals.push(Math.round(base - d.r/2 + step*k));
+            addHtmlRow(i+1, vals, false, today);
+        });
+        runAnalysis();
+    }
+
+    function addRow() {
+        const today = new Date().toISOString().split('T')[0];
+        addHtmlRow(document.getElementById('tbody').rows.length + 1, [], true, today);
+    }
+
+    function resetAll() {
+        if (!confirm('⚠️ 確定要清除所有數據表資料？\n\n清除後無法復原，請確認。')) return;
+        document.getElementById('tbody').innerHTML = '';
+        for (var i = 0; i < 5; i++) addRow();
+        localStorage.removeItem('aci214_last_save');
+        document.getElementById('auto-analysis').innerHTML =
+            '<span style="color:#aaa;">尚未計算，請先輸入數據並點擊「重新計算」。</span>';
+        runAnalysis();
+    }
+
+    /* vals: 陣列 ['v1值','v2值',...] 或空陣列 */
+    function addHtmlRow(idx, vals=[], autoFocus=false, testDate='') {
+        const n  = getCylNum();
+        const tr = document.createElement('tr');
+        let xCells = '';
+        for (let i = 1; i <= n; i++) {
+            const v = (vals[i-1] !== undefined && vals[i-1] !== '') ? vals[i-1] : '';
+            xCells += `<td><input type="number" class="inp-cell v${i}" value="${v}"></td>`;
+        }
+        tr.innerHTML =
+            `<td>${idx}</td>` +
+            `<td><input type="date" class="date-cell test-date" value="${testDate}"></td>` +
+            xCells +
+            `<td class="res-avg" style="background:#eee;font-weight:bold;">-</td>` +
+            `<td class="res-rng" style="background:#eee;font-weight:bold;">-</td>` +
+            `<td class="res-ma">-</td><td class="res-mr">-</td><td class="res-cusum">-</td>` +
+            `<td class="chk1">-</td><td class="chk2">-</td><td class="chk-mr">-</td><td class="chk-cusum">-</td>`;
+        document.getElementById('tbody').appendChild(tr);
+        if (autoFocus) tr.querySelector('.v1').focus();
+    }
+    
+    function getTrendEnhancedStyles(data, baseStyles) {
+        const n = data.length;
+        let trendMarker = new Array(n).fill(0); 
+        for (let i = 0; i < n; i++) {
+            let rCount = 1;
+            while(i + rCount < n && data[i+rCount] !== null && data[i+rCount-1] !== null && data[i+rCount] > data[i+rCount-1]) rCount++;
+            if(rCount >= 7) for(let k=0; k<rCount; k++) trendMarker[i+k] = Math.max(trendMarker[i+k], 7);
+            else if(rCount >= 5) for(let k=0; k<rCount; k++) trendMarker[i+k] = Math.max(trendMarker[i+k], 5);
+            let fCount = 1;
+            while(i + fCount < n && data[i+fCount] !== null && data[i+fCount-1] !== null && data[i+fCount] < data[i+fCount-1]) fCount++;
+            if(fCount >= 7) for(let k=0; k<fCount; k++) trendMarker[i+k] = Math.max(trendMarker[i+k], 7);
+            else if(fCount >= 5) for(let k=0; k<fCount; k++) trendMarker[i+k] = Math.max(trendMarker[i+k], 5);
+        }
+        return baseStyles.map((style, idx) => {
+            if (style.b === COLORS.normalBorder && style.f === COLORS.normalFill) {
+                if (trendMarker[idx] === 7) return { b: COLORS.trend7Border, f: COLORS.trend7Fill };
+                if (trendMarker[idx] === 5) return { b: COLORS.trend5Border, f: COLORS.trend5Fill };
+            }
+            return style;
+        });
+    }
+
+    function runAnalysis() {
+        const fc  = parseFloat(document.getElementById('fc').value);
+        const d2  = getD2();
+        const cylN = getCylNum();
+        const rows = document.querySelectorAll('#tbody tr');
+        let data = [];
+        rows.forEach(row => {
+            let vals = [];
+            for (let i = 1; i <= cylN; i++) {
+                const inp = row.querySelector(`.v${i}`);
+                if (inp) { const v = parseFloat(inp.value); if (!isNaN(v)) vals.push(v); }
+            }
+            if (vals.length > 0) {
+                let avg = vals.reduce((a,b) => a+b, 0) / vals.length;
+                let rng = Math.max(...vals) - Math.min(...vals);
+                row.querySelector('.res-avg').innerText = avg.toFixed(1);
+                row.querySelector('.res-rng').innerText = rng;
+                data.push({ avg, rng, el: row });
+            }
+        });
+        if (data.length < 1) {
+            // 清空統計摘要
+            document.getElementById('dash').innerHTML = '';
+            // 清空 ACI 評級欄
+            var rO = document.getElementById('row-overall'), rW = document.getElementById('row-within');
+            if (rO) rO.innerHTML = '';
+            if (rW) rW.innerHTML = '';
+            // 銷毀四張圖
+            ['c1','c2','c3','c4'].forEach(function(id) {
+                if (charts[id]) { charts[id].destroy(); charts[id] = null; }
+            });
+            // 清空各圖分析區
+            ['ca-c1','ca-c2','ca-c3','ca-c4'].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.innerHTML = '';
+            });
+            // 清空評級判讀區
+            var aa = document.getElementById('auto-analysis');
+            if (aa) aa.innerHTML = '<span style="color:#aaa;">尚無數據，請先輸入資料。</span>';
+            return;
+        }
+        const n    = data.length;
+        const mean = data.reduce((a,b) => a+b.avg, 0) / n;
+        const s    = n > 1 ? Math.sqrt(data.reduce((a,b) => a+Math.pow(b.avg-mean,2), 0)/(n-1)) : 0;
+        const fcr  = Math.max(fc, Math.round(Math.min(fc+2.33*s-35, fc+1.34*s)*10)/10);
+        document.getElementById('fcr').value = fcr;
+
+        const cv    = (s / mean) * 100;
+        const meanR = data.reduce((a,b) => a+b.rng, 0) / n;
+        const v1    = (meanR / d2 / mean) * 100;
+        updateDashboard(n, mean, s, cv, v1);
+        updateACIStandards(fc, s, cv, v1);
+
+        let labels=[], dI=[], dMa=[], dMr=[], dC=[], dUp=[], dLo=[], curC=0;
+        data.forEach((d, i) => {
+            labels.push(i+1); dI.push(d.avg);
+            curC += (d.avg - mean); dC.push(curC);
+            dUp.push(0.5*s*(i+1)); dLo.push(-0.5*s*(i+1));
+            const ma = i>=2 ? (data[i].avg+data[i-1].avg+data[i-2].avg)/3 : null; dMa.push(ma);
+            const mr = i>=9 ? data.slice(i-9,i+1).reduce((s,x)=>s+x.rng,0)/10 : null; dMr.push(mr);
+            d.el.querySelector('.res-ma').innerText    = ma ? ma.toFixed(1) : '-';
+            d.el.querySelector('.res-mr').innerText    = mr ? mr.toFixed(1) : '-';
+            d.el.querySelector('.res-cusum').innerText = curC.toFixed(1);
+            d.el.querySelector('.chk1').innerHTML = d.avg >= fc-35 ? '<span style="color:green">OK</span>' : '<span style="color:red">NG</span>';
+            d.el.querySelector('.chk2').innerHTML = ma ? (ma>=fc ? '<span style="color:green">OK</span>' : '<span style="color:red">NG</span>') : '-';
+        });
+        drawCharts(labels, dI, dMa, dMr, dC, dUp, dLo, fc, fcr, d2);
+        autoAnalysis(data, dI, dMa, dMr, dC, dUp, dLo, fc, fcr, d2, s, cv, v1, mean);
+    }
+
+    function updateDashboard(n, m, s, v, v1) { 
+        document.getElementById('dash').innerHTML = `<div class="card"><div class="lbl">平均強度 X̄</div><div class="val">${m.toFixed(1)}</div><div class="lbl">n=${n}</div></div><div class="card"><div class="lbl">標準差 S</div><div class="val">${s.toFixed(1)}</div><div class="lbl">全面變異</div></div><div class="card"><div class="lbl">變異係數 V</div><div class="val">${v.toFixed(1)}%</div><div class="lbl">指標</div></div><div class="card"><div class="lbl">組內變異 V1</div><div class="val">${v1.toFixed(1)}%</div><div class="lbl">試驗精度</div></div>`; 
+    }
+    
+    function updateACIStandards(fc, s, cv, v1) {
+        document.querySelectorAll('.highlight').forEach(e => e.classList.remove('highlight'));
+        const isH = fc > 350, rO = document.getElementById('row-overall'), rW = document.getElementById('row-within');
+        let iO = isH ? (cv < 7 ? 1 : cv < 9 ? 2 : cv < 11 ? 3 : cv < 14 ? 4 : 5) : (s < 28 ? 1 : s < 35 ? 2 : s < 42 ? 3 : s < 49 ? 4 : 5);
+        rO.innerHTML = isH ? `<td>全面變異 V%</td><td><7.0</td><td>7.0-9.0</td><td>9.0-11.0</td><td>11.0-14.0</td><td>>14.0</td>` : `<td>全面變異 S</td><td><28</td><td>28-35</td><td>35-42</td><td>42-49</td><td>>49</td>`;
+        if(rO.cells[iO]) rO.cells[iO].classList.add('highlight');
+        let iW = v1 < 3 ? 1 : v1 < 4 ? 2 : v1 < 5 ? 3 : v1 < 6 ? 4 : 5;
+        rW.innerHTML = `<td>組內變異 V1%</td><td><3.0</td><td>3.0-4.0</td><td>4.0-5.0</td><td>5.0-6.0</td><td>>6.0</td>`;
+        if(rW.cells[iW]) rW.cells[iW].classList.add('highlight');
+        document.getElementById('std-mode').innerText = isH ? "模式：高強度" : "模式：一般強度";
+    }
+
+    /* ═══════════════════════════════════════════════════
+       自動判讀：分兩區顯示
+       ① tab2 #auto-analysis     → ACI 評級結果 + 綜合建議
+       ② tab3 #ca-c1~ca-c4       → 各圖分析結果
+    ═══════════════════════════════════════════════════ */
+    function autoAnalysis(data, dI, dMa, dMr, dC, dUp, dLo, fc, fcr, d2, s, cv, v1, mean) {
+        var n = data.length;
+
+        /* ── 共用輔助 ── */
+        var GRADE_NAMES  = ['', '很好 (Excellent)', '好 (Very Good)', '正常 (Good)', '差 (Fair)', '很差 (Poor)'];
+        var GRADE_COLORS = ['', '#27ae60', '#2ecc71', '#2980b9', '#e67e22', '#c0392b'];
+        var isH = fc > 350;
+
+        /* ═══ ① tab2：評級結果 + 綜合建議 ═══ */
+        var elGrade = document.getElementById('auto-analysis');
+        if (elGrade) {
+            if (n < 3) {
+                elGrade.innerHTML = '<span style="color:#aaa;">數據筆數不足（至少需 3 筆）。</span>';
+            } else {
+                var iO = isH ? (cv<7?1:cv<9?2:cv<11?3:cv<14?4:5) : (s<28?1:s<35?2:s<42?3:s<49?4:5);
+                var iW = v1<3?1:v1<4?2:v1<5?3:v1<6?4:5;
+                var wg = Math.max(iO, iW);
+                var overallLabel = isH ? ('全面變異 V = '+cv.toFixed(1)+'%') : ('全面變異 S = '+s.toFixed(1));
+                var gm = [];
+                gm.push('<b>【ACI 214R-11 評級結果】</b>');
+                gm.push('● '+overallLabel+'　→　等級：<b style="color:'+GRADE_COLORS[iO]+'">'+GRADE_NAMES[iO]+'</b>');
+                gm.push('● 組內變異 V1 = '+v1.toFixed(1)+'%　→　等級：<b style="color:'+GRADE_COLORS[iW]+'">'+GRADE_NAMES[iW]+'</b>');
+                gm.push('● 綜合評定：<b style="color:'+GRADE_COLORS[wg]+'">以較差等級為準 → '+GRADE_NAMES[wg]+'</b>');
+                if (wg<=2)      gm.push('　<span style="color:#27ae60">✅ 品質管制優良，繼續維持現有施工管理水準。</span>');
+                else if (wg===3) gm.push('　<span style="color:#2980b9">ℹ️ 品質管制正常，建議持續監控，避免離散度上升。</span>');
+                else if (wg===4) gm.push('　<span style="color:#e67e22">⚠️ 品質管制偏差，建議檢討配比、材料均勻性及施工程序。</span>');
+                else             gm.push('　<span style="color:#c0392b">🚨 品質管制不佳，應立即全面檢查施工流程並採取改善措施。</span>');
+
+                /* 綜合建議 */
+                var ngC1t = dI.filter(function(v){return v<fc-35;}).length;
+                var cusumLowt = 0;
+                for (var ci=0; ci<dC.length; ci++) { if (dC[ci]<dLo[ci]) cusumLowt++; }
+                var mrVt = dMr.filter(function(v){return v!==null;});
+                var lim6t = fcr*0.06*d2;
+                var trendT = detectTrend(dI);
+                var cusumHight = 0;
+                for (var ci2=0; ci2<dC.length; ci2++) { if (dC[ci2]>dUp[ci2]) cusumHight++; }
+                var highC1t = dI.filter(function(v){return v>fcr+35;}).length;
+                var hasWarn = (ngC1t>0 || cusumLowt>0 || (mrVt.length>0 && mrVt.filter(function(v){return v>lim6t;}).length>0));
+                var hasCaut = (highC1t>0 || cusumHight>0 || trendT.trend5>0 || wg>=4);
+                gm.push('<br><b>【綜合建議】</b>');
+                if (hasWarn) gm.push('<span style="color:#c0392b;font-weight:bold;">🚨 發現重大品質異常，建議：①立即追查不合格試體來源 ②檢討配比設計及施工品管程序 ③加密取樣頻率</span>');
+                else if (hasCaut) gm.push('<span style="color:#e67e22;font-weight:bold;">⚠️ 品質有偏差跡象，建議：①持續監控管制圖趨勢 ②查核材料一致性 ③關注試體製作及養護標準化</span>');
+                else gm.push('<span style="color:#27ae60;font-weight:bold;">✅ 各項品質管制指標均在正常範圍，維持現有管理水準即可。</span>');
+
+                elGrade.innerHTML = gm.join('<br>');
+            }
+        }
+
+        /* ═══ ② tab3：各圖分析 ═══ */
+        if (n < 3) {
+            ['ca-c1','ca-c2','ca-c3','ca-c4'].forEach(function(id){
+                var el=document.getElementById(id); if(el) el.innerHTML='<span style="color:#aaa;">數據筆數不足。</span>';
+            });
+            return;
+        }
+
+        /* ── C1 個別強度 ── */
+        var elC1 = document.getElementById('ca-c1');
+        if (elC1) {
+            var ngC1 = dI.filter(function(v){return v<fc-35;}).length;
+            var hiC1 = dI.filter(function(v){return v>fcr+35;}).length;
+            var tr1  = detectTrend(dI);
+            var m1 = [];
+            m1.push('<b>個別強度管制圖 分析</b>');
+            m1.push(ngC1===0 ? '● 全部 '+n+' 點均符合規定（≥ fc\'−35 = '+(fc-35)+'）✅'
+                              : '● <b style="color:#c0392b">'+ngC1+' 點低於下限（fc\'−35 = '+(fc-35)+'）</b> 🚨');
+            if (hiC1>0) m1.push('● <b style="color:#e67e22">'+hiC1+' 點強度超高（> fcr\'+35 = '+(fcr+35).toFixed(1)+'）</b> ⚠️');
+            if      (tr1.trend7>0) m1.push('● <b style="color:#8B4513">連續 '+tr1.trend7+' 點'+tr1.dir7+'趨勢</b>，強烈異常 🚨');
+            else if (tr1.trend5>0) m1.push('● <b style="color:#00008B">連續 '+tr1.trend5+' 點'+tr1.dir5+'趨勢</b>，需注意 ⚠️');
+            else                   m1.push('● 無明顯連續趨勢 ✅');
+            elC1.innerHTML = m1.join('<br>');
+        }
+
+        /* ── C2 移動平均 ── */
+        var elC2 = document.getElementById('ca-c2');
+        if (elC2) {
+            var maVals = dMa.filter(function(v){return v!==null;});
+            var m2 = [];
+            m2.push('<b>移動平均管制圖 分析</b>');
+            if (maVals.length>0) {
+                var maNg = maVals.filter(function(v){return v<fc;}).length;
+                var maHi = maVals.filter(function(v){return v>fcr+35;}).length;
+                m2.push(maNg===0 ? '● MA(3) 全部 '+maVals.length+' 點均高於 fc\'('+fc+') ✅'
+                                 : '● <b style="color:#c0392b">MA(3) '+maNg+' 點低於 fc\'('+fc+')</b>，強度偏低 🚨');
+                if (maHi>0) m2.push('● <b style="color:#e67e22">MA(3) '+maHi+' 點超過 fcr\'+35</b> ⚠️');
+                var tr2 = detectTrend(maVals);
+                if      (tr2.trend7>0) m2.push('● <b style="color:#8B4513">連續 '+tr2.trend7+' 點'+tr2.dir7+'</b>，強烈異常 🚨');
+                else if (tr2.trend5>0) m2.push('● <b style="color:#00008B">連續 '+tr2.trend5+' 點'+tr2.dir5+'</b>，需注意 ⚠️');
+                else                   m2.push('● 移動平均無明顯連續趨勢 ✅');
+            } else {
+                m2.push('● 數據未達 3 筆，尚無移動平均。');
+            }
+            elC2.innerHTML = m2.join('<br>');
+        }
+
+        /* ── C3 移動全距 ── */
+        var elC3 = document.getElementById('ca-c3');
+        if (elC3) {
+            var mrVals = dMr.filter(function(v){return v!==null;});
+            var m3 = [];
+            m3.push('<b>移動全距管制圖 分析</b>');
+            if (mrVals.length>0) {
+                var lim5 = fcr*0.05*d2, lim6 = fcr*0.06*d2;
+                var mrV6 = mrVals.filter(function(v){return v>lim6;}).length;
+                var mrV5 = mrVals.filter(function(v){return v>lim5 && v<=lim6;}).length;
+                if (mrV6>0) m3.push('● <b style="color:#c0392b">MR(10) '+mrV6+' 點超過 V=6% 警戒線（'+lim6.toFixed(1)+'）</b>，精度很差 🚨');
+                if (mrV5>0) m3.push('● <b style="color:#8e44ad">MR(10) '+mrV5+' 點介於 V=5%~6%（'+lim5.toFixed(1)+'~'+lim6.toFixed(1)+'）</b>，精度偏差 ⚠️');
+                if (mrV6===0&&mrV5===0) m3.push('● 移動全距在 V=5% 以內（'+lim5.toFixed(1)+'），精度良好 ✅');
+            } else {
+                m3.push('● 數據未達 10 筆，尚無移動全距。');
+            }
+            elC3.innerHTML = m3.join('<br>');
+        }
+
+        /* ── C4 CUSUM ── */
+        var elC4 = document.getElementById('ca-c4');
+        if (elC4) {
+            var cusumHi=0, cusumLo=0;
+            for (var i=0; i<dC.length; i++) {
+                if (dC[i]>dUp[i]) cusumHi++;
+                else if (dC[i]<dLo[i]) cusumLo++;
+            }
+            var lastC = dC[dC.length-1];
+            var m4 = [];
+            m4.push('<b>CUSUM 累積和管制圖 分析</b>');
+            if (cusumHi===0&&cusumLo===0) m4.push('● 全部在管制界限內，強度過程穩定 ✅');
+            else {
+                if (cusumHi>0) m4.push('● <b style="color:#3498db">'+cusumHi+' 點超過上界限</b>，強度持續偏高趨勢 ⚠️');
+                if (cusumLo>0) m4.push('● <b style="color:#c0392b">'+cusumLo+' 點低於下界限</b>，強度持續偏低趨勢 🚨');
+            }
+            if      (lastC>0) m4.push('● 最新 CUSUM = '+lastC.toFixed(1)+'（正值），近期強度略高於平均 ↑');
+            else if (lastC<0) m4.push('● 最新 CUSUM = '+lastC.toFixed(1)+'（負值），近期強度略低於平均 ↓');
+            else              m4.push('● 最新 CUSUM = 0，強度與平均持平');
+            elC4.innerHTML = m4.join('<br>');
+        }
+    }
+
+    /* 偵測連續上升/下降趨勢，回傳最長趨勢長度與方向 */
+    function detectTrend(arr) {
+        var maxUp5 = 0, maxDn5 = 0, dirUp = '', dirDn = '';
+        var i, rCount, fCount;
+        for (i = 0; i < arr.length; i++) {
+            if (arr[i] === null) continue;
+            rCount = 1;
+            while (i + rCount < arr.length && arr[i+rCount] !== null && arr[i+rCount] > arr[i+rCount-1]) rCount++;
+            fCount = 1;
+            while (i + fCount < arr.length && arr[i+fCount] !== null && arr[i+fCount] < arr[i+fCount-1]) fCount++;
+            if (rCount >= 5 && rCount > maxUp5) { maxUp5 = rCount; dirUp = '上升'; }
+            if (fCount >= 5 && fCount > maxDn5) { maxDn5 = fCount; dirDn = '下降'; }
+        }
+        var trend7 = 0, dir7 = '', trend5 = 0, dir5 = '';
+        if (maxUp5 >= 7) { trend7 = maxUp5; dir7 = '上升'; }
+        else if (maxDn5 >= 7) { trend7 = maxDn5; dir7 = '下降'; }
+        if (trend7 === 0) {
+            if (maxUp5 >= 5) { trend5 = maxUp5; dir5 = '上升'; }
+            else if (maxDn5 >= 5) { trend5 = maxDn5; dir5 = '下降'; }
+        }
+        return { trend7: trend7, dir7: dir7, trend5: trend5, dir5: dir5 };
+    }
+
+    function drawCharts(l, indiv, ma, mr, cusum, cup, clow, fc, fcr, d2) {
+        const len = l.length;
+        const normalStyle = { b: COLORS.normalBorder, f: COLORS.normalFill };
+        const c1Pts = getTrendEnhancedStyles(indiv, indiv.map(v => (v < fc - 35) ? { b: COLORS.alertBorder, f: COLORS.alertFill } : normalStyle));
+        renderChart('c1','個別強度管制圖',l,indiv, c1Pts, [
+            {label: "fc'", data: Array(len).fill(fc), borderColor: COLORS.fc, borderDash: [2,2], pointRadius:0},
+            {label: "fc'-35", data: Array(len).fill(fc-35), borderColor: COLORS.alertBorder, borderDash: [2,2], pointRadius:0},
+            {label: "fcr'", data: Array(len).fill(fcr), borderColor: COLORS.fcr, pointRadius:0}
+        ]);
+        const c2Pts = getTrendEnhancedStyles(ma, ma.map(v => (v === null) ? normalStyle : (v < fc ? { b: COLORS.alertBorder, f: COLORS.alertFill } : (v > fcr + 35 ? { b: COLORS.warnBorder, f: COLORS.warnFill } : normalStyle))));
+        renderChart('c2','3組移動平均強度管制圖',l,ma, c2Pts, [
+            {label: "fc'", data: Array(len).fill(fc), borderColor: COLORS.fc, borderDash: [2,2], pointRadius:0},
+            {label: "fcr'+35", data: Array(len).fill(fcr+35), borderColor: COLORS.maPlus, borderDash: [2,2], pointRadius:0},
+            {label: "fcr'", data: Array(len).fill(fcr), borderColor: COLORS.fcr, pointRadius:0}
+        ]);
+        const c3Pts = getTrendEnhancedStyles(mr, mr.map(v => (v === null) ? normalStyle : (v > fcr * 0.06 * d2 ? { b: COLORS.rangeV6, f: COLORS.rangeV6 } : (v > fcr * 0.05 * d2 ? { b: COLORS.rangeV5, f: COLORS.rangeV5 } : normalStyle))));
+        renderChart('c3','10組移動平均全距管制圖',l,mr, c3Pts, [
+            {label: "V=3%", data: Array(len).fill(fcr*0.03*d2), borderColor: '#2ecc71', borderDash:[2,2], pointRadius:0},
+            {label: "V=4%", data: Array(len).fill(fcr*0.04*d2), borderColor: '#3498db', borderDash:[2,2], pointRadius:0},
+            {label: "V=5%", data: Array(len).fill(fcr*0.05*d2), borderColor: COLORS.rangeV5, borderDash:[2,2], pointRadius:0},
+            {label: "V=6%", data: Array(len).fill(fcr*0.06*d2), borderColor: COLORS.rangeV6, borderDash:[2,2], pointRadius:0}
+        ]);
+        const c4Pts = getTrendEnhancedStyles(cusum, cusum.map((v, i) => (v > cup[i]) ? { b: COLORS.cusumHighBorder, f: COLORS.cusumHighFill } : (v < clow[i] ? { b: COLORS.alertBorder, f: COLORS.alertFill } : normalStyle)));
+        renderChart('c4','CUSUM累積和管制圖',l,cusum, c4Pts, [
+            {label: "+5%S(上基準線)", data: cup, borderColor: 'blue', borderDash: [2,2], pointRadius:0},
+            {label: "-5%S(下基準線)", data: clow, borderColor: 'red', borderDash: [2,2], pointRadius:0}
+        ]);
+    }
+
+    function renderChart(id, t, l, d, pts, ex, onComplete) {
+        const ctx = document.getElementById(id).getContext('2d');
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(ctx, {
+            type: 'line',
+            data: { labels: l, datasets: [{ label:'數據', data:d, borderColor:COLORS.line, borderWidth:2, pointBackgroundColor:pts.map(p=>p.f), pointBorderColor:pts.map(p=>p.b), pointBorderWidth:1, pointRadius:5, tension:0.1, z:10 }, ...ex] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { onComplete: onComplete || null },
+                plugins: {
+                    title:  { display:true, text:t, font:{size:16} },
+                    legend: { position:'bottom', labels:{ boxWidth:10, font:{size:10} } }
+                }
+            }
+        });
+    }
+</script>
+
+<!-- ═══════════════════════════════════════════════════
+     列印報告覆蓋層  (pointer-events 受 CSS 控制)
+═══════════════════════════════════════════════════ -->
+<div id="printReport">
+    <div class="rpt-toolbar">
+        <button class="rpt-btn-print" onclick="downloadPDF()">📥 下載 PDF</button>
+        <button class="rpt-btn-print" style="background:#16a085; margin-right:6px;" onclick="window.print()">🖨️ 列印</button>
+        <button class="rpt-btn-close" onclick="closePrintReport()">✕ 關閉預覽</button>
+    </div>
+    <div id="rptContent"></div>
+</div>
+
+<script>
+    /* ═══════════════════════════════════════════════
+       列印報告：非同步流程確保 Canvas 有正確尺寸後再截圖
+       流程：
+         1. 顯示 loading 提示
+         2. 暫時切換到 tab3（Canvas 需可見才有尺寸）
+         3. 重繪四張圖，等最後一張 animation.onComplete
+         4. 截圖 → 組合報告 → 顯示預覽
+         5. 恢復原分頁
+    ═══════════════════════════════════════════════ */
+    function printReport() {
+        // ── 收集非圖表資料（可在任何分頁取得）──
+        runAnalysis();   // 確保統計數值最新
+
+        const fc     = parseFloat(document.getElementById('fc').value);
+        const cylSel = document.getElementById('cylinders').value;
+        const cylN   = getCylNum();
+        const d2     = getD2();
+        const fcrVal = document.getElementById('fcr').value || '-';
+        const now    = new Date();
+        const dateStr = now.toLocaleDateString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit' });
+        const timeStr = now.toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+
+        const dashHtml = document.getElementById('dash').innerHTML
+            .replace(/class="card"/g, 'class="rpt-card"');
+
+        // ── 動態讀取 v1~vN 資料列 ──
+        const rows = document.querySelectorAll('#tbody tr');
+        let tblRows = '';
+        let rowNum  = 0;
+        // 動態產生表頭 X 欄
+        let xTh = '';
+        for (let i = 1; i <= cylN; i++) xTh += `<th>X${i}</th>`;
+        const colSpan = 4 + cylN; // 編號+日期+X1~N+平均+全距+MA+MR+CUSUM+判評×2 = cylN+9
+        rows.forEach(row => {
+            const vals = [];
+            let hasData = false;
+            for (let i = 1; i <= cylN; i++) {
+                var vEl3 = row.querySelector('.v' + i);
+                var v    = vEl3 ? vEl3.value : '';
+                vals.push(v);
+                if (v) hasData = true;
+            }
+            if (!hasData) return;
+            rowNum++;
+            const dt    = row.querySelector('.test-date').value || '-';
+            const avg   = row.querySelector('.res-avg').innerText;
+            const rng   = row.querySelector('.res-rng').innerText;
+            const ma    = row.querySelector('.res-ma').innerText;
+            const mr    = row.querySelector('.res-mr').innerText;
+            const cusum = row.querySelector('.res-cusum').innerText;
+            const chk1  = row.querySelector('.chk1').innerText;
+            const chk2  = row.querySelector('.chk2').innerText;
+            const bgClr = rowNum % 2 === 0 ? '#f8f9fa' : '#fff';
+            const c1Clr = chk1 === 'OK' ? '#27ae60' : chk1 === 'NG' ? '#e74c3c' : '#555';
+            const c2Clr = chk2 === 'OK' ? '#27ae60' : chk2 === 'NG' ? '#e74c3c' : '#555';
+            const xTd   = vals.map(v => `<td>${v}</td>`).join('');
+            tblRows += `<tr style="background:${bgClr}">
+                <td>${rowNum}</td><td>${dt}</td>${xTd}
+                <td style="font-weight:bold">${avg}</td><td>${rng}</td>
+                <td>${ma}</td><td>${mr}</td><td>${cusum}</td>
+                <td style="color:${c1Clr};font-weight:bold">${chk1}</td>
+                <td style="color:${c2Clr};font-weight:bold">${chk2}</td>
+            </tr>`;
+        });
+
+        const stdHtml = document.querySelector('.std-box').innerHTML;
+        var autoEl = document.getElementById('auto-analysis');
+        var autoHtml = autoEl ? autoEl.innerHTML : '（尚無自動判讀結果）';
+
+        // ── 顯示「產生中」提示 ──
+        document.getElementById('rptContent').innerHTML =
+            '<div style="text-align:center;padding:40px;font-size:1.1rem;color:#2c3e50;">⏳ 正在產生報告，請稍候…</div>';
+        const panel = document.getElementById('printReport');
+        panel.classList.add('show');
+        panel.scrollTop = 0;
+
+        // ── 記住目前分頁，暫切到 tab3 讓 Canvas 顯現 ──
+        const prevTab = [...document.querySelectorAll('.tab-btn')].findIndex(b => b.classList.contains('active')) + 1 || 1;
+        // 僅切換顯示，不觸發 setTimeout runAnalysis（我們自己處理）
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === '3'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab3'));
+
+        // ── 等 DOM repaint 後再重繪圖表 ──
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                // 重繪四張圖；最後一張完成後執行截圖
+                _redrawChartsForPrint(() => {
+                    // 截圖（含各圖下方分析文字）
+                    function chartImg(id, title) {
+                        const canvas = document.getElementById(id);
+                        const caEl   = document.getElementById('ca-' + id);
+                        const caHtml = (caEl && caEl.innerHTML.trim())
+                            ? `<div class="chart-analysis" style="border-top:none;border-radius:0 0 8px 8px;">${caEl.innerHTML}</div>`
+                            : '';
+                        if (!canvas || canvas.width === 0) {
+                            return `<div class="rpt-chart-wrap chart-${id}" style="padding:8px;text-align:center;color:#999;">（圖表無法截取）</div>${caHtml}`;
+                        }
+                        return `<div class="rpt-chart-wrap chart-${id}">
+                            <img class="rpt-chart-img" src="${canvas.toDataURL('image/png')}" alt="${title}">
+                        </div>${caHtml}`;
+                    }
+
+                    const legendHtml = `
+                    <div class="rpt-legend">
+                        <strong>數據點圖例說明：</strong>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#003366;background:#d3d3d3;"></span>正常點</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#e74c3c;background:#fadbd8;"></span>強度過低 / CUSUM偏低</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#e67e22;background:#fdebd0;"></span>強度超高（fcr'+35）</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#3498db;background:#ebf5fb;"></span>CUSUM偏高</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#8e44ad;background:#8e44ad;"></span>精度差（V&gt;5%）</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#e74c3c;background:#e74c3c;"></span>精度很差（V&gt;6%）</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#00008B;background:#FFFFE0;"></span>連續5點上升/下降</div>
+                        <div class="rpt-leg-item"><span class="rpt-dot" style="border-color:#8B4513;background:#FFCC00;"></span>連續7點上升/下降</div>
+                    </div>`;
+
+                    const html = `
+                    <div class="rpt-header">
+                        <div class="rpt-title">ACI 214 混凝土抗壓強度品質管制報告</div>
+                        <div class="rpt-sub">
+                            設計強度 fc' ＝ <b>${fc} kgf/cm²</b>　／　需求強度 fcr' ＝ <b>${fcrVal} kgf/cm²</b><br>
+                            每組試體個數：<b>${cylSel} 個</b>（d2 ＝ ${d2}）<br>
+                            報告編製時間：${dateStr} ${timeStr}
+                        </div>
+                    </div>
+                    <div class="rpt-section rpt-section-nobreak rpt-std">
+                        <h4>📋 一、ACI 214R-11 品質管制等級評定</h4>
+                        ${stdHtml}
+                    </div>
+                    <div class="rpt-section rpt-section-nobreak">
+                        <h4>📊 二、統計摘要</h4>
+                        <div class="rpt-grid">${dashHtml}</div>
+                    </div>
+                    <div class="rpt-section rpt-section-nobreak">
+                        <h4>🤖 三、自動判讀分析結果</h4>
+                        <div style="background:#f8f9fa;border:1px solid #ddd;border-radius:6px;padding:12px;font-size:0.88rem;line-height:1.85;">${autoHtml}</div>
+                    </div>
+                    <div class="rpt-section">
+                        <h4>📄 四、抗壓強度數據明細</h4>
+                        <table class="rpt-tbl">
+                            <thead><tr>
+                                <th>編號</th><th>試驗日期</th>
+                                ${xTh}
+                                <th>平均值</th><th>全距 R</th>
+                                <th>MA(3)</th><th>MR(10)</th><th>CUSUM</th>
+                                <th>個別判評</th><th>平均判評</th>
+                            </tr></thead>
+                            <tbody>${tblRows || '<tr><td colspan="' + (cylN+9) + '" style="color:#999;padding:10px;text-align:center">尚無數據資料</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                    <div class="rpt-page-break"></div>
+                    <div class="rpt-section">
+                        <h4>📈 五、品質管制圖</h4>
+                        ${legendHtml}
+                        <div class="rpt-charts">
+                            ${chartImg('c1','個別強度管制圖')}
+                            ${chartImg('c2','3組移動平均強度管制圖')}
+                            ${chartImg('c3','10組移動平均全距管制圖')}
+                            ${chartImg('c4','CUSUM累積和管制圖')}
+                        </div>
+                    </div>
+                    <div class="rpt-footer">
+                        程式設計：高科大張朝順　／　ACI 214 混凝土品質管制圖 V2.01　／　報告編製：${dateStr}
+                    </div>`;
+
+                    document.getElementById('rptContent').innerHTML = html;
+                    panel.scrollTop = 0;
+
+                    // ── 恢復原分頁 ──
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', +b.dataset.tab === prevTab));
+                    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab' + prevTab));
+                });
+            });
+        });
+    }
+
+    /* 重繪四張圖，最後一張 animation 完成後執行 callback */
+    function _redrawChartsForPrint(callback) {
+        const fc   = parseFloat(document.getElementById('fc').value);
+        const d2   = getD2();
+        const cylN = getCylNum();
+        const rows = document.querySelectorAll('#tbody tr');
+        let data = [];
+        rows.forEach(row => {
+            let vals = [];
+            for (let i = 1; i <= cylN; i++) {
+                const inp = row.querySelector(`.v${i}`);
+                if (inp) { const v = parseFloat(inp.value); if (!isNaN(v)) vals.push(v); }
+            }
+            if (vals.length > 0) {
+                const avg = vals.reduce((a,b) => a+b, 0) / vals.length;
+                const rng = Math.max(...vals) - Math.min(...vals);
+                data.push({ avg, rng });
+            }
+        });
+        if (data.length < 1) { callback(); return; }
+
+        const n    = data.length;
+        const mean = data.reduce((a,b) => a+b.avg, 0) / n;
+        const s    = n > 1 ? Math.sqrt(data.reduce((a,b) => a + Math.pow(b.avg - mean, 2), 0) / (n-1)) : 0;
+        const fcr  = Math.max(fc, Math.round(Math.min(fc + 2.33*s - 35, fc + 1.34*s) * 10) / 10);
+
+        let labels=[], dI=[], dMa=[], dMr=[], dC=[], dUp=[], dLo=[], curC=0;
+        data.forEach((d,i) => {
+            labels.push(i+1); dI.push(d.avg); curC += (d.avg - mean); dC.push(curC);
+            dUp.push(0.5*s*(i+1)); dLo.push(-0.5*s*(i+1));
+            dMa.push(i >= 2 ? (data[i].avg+data[i-1].avg+data[i-2].avg)/3 : null);
+            dMr.push(i >= 9 ? data.slice(i-9,i+1).reduce((s,x)=>s+x.rng,0)/10 : null);
+        });
+
+        const len = labels.length;
+        const ns  = { b: COLORS.normalBorder, f: COLORS.normalFill };
+
+        // 前三張不帶 callback，第四張帶 callback
+        const c1Pts = getTrendEnhancedStyles(dI, dI.map(v => v < fc-35 ? {b:COLORS.alertBorder,f:COLORS.alertFill} : ns));
+        renderChart('c1','個別強度管制圖',labels,dI,c1Pts,[
+            {label:"fc'",   data:Array(len).fill(fc),    borderColor:COLORS.fc,        borderDash:[2,2], pointRadius:0},
+            {label:"fc'-35",data:Array(len).fill(fc-35), borderColor:COLORS.alertBorder,borderDash:[2,2], pointRadius:0},
+            {label:"fcr'",  data:Array(len).fill(fcr),   borderColor:COLORS.fcr,        pointRadius:0}
+        ]);
+        const c2Pts = getTrendEnhancedStyles(dMa, dMa.map(v => v===null?ns:(v<fc?{b:COLORS.alertBorder,f:COLORS.alertFill}:(v>fcr+35?{b:COLORS.warnBorder,f:COLORS.warnFill}:ns))));
+        renderChart('c2','3組移動平均強度管制圖',labels,dMa,c2Pts,[
+            {label:"fc'",    data:Array(len).fill(fc),    borderColor:COLORS.fc,    borderDash:[2,2], pointRadius:0},
+            {label:"fcr'+35",data:Array(len).fill(fcr+35),borderColor:COLORS.maPlus,borderDash:[2,2], pointRadius:0},
+            {label:"fcr'",   data:Array(len).fill(fcr),   borderColor:COLORS.fcr,   pointRadius:0}
+        ]);
+        const c3Pts = getTrendEnhancedStyles(dMr, dMr.map(v => v===null?ns:(v>fcr*0.06*d2?{b:COLORS.rangeV6,f:COLORS.rangeV6}:(v>fcr*0.05*d2?{b:COLORS.rangeV5,f:COLORS.rangeV5}:ns))));
+        renderChart('c3','10組移動平均全距管制圖',labels,dMr,c3Pts,[
+            {label:"V=3%",data:Array(len).fill(fcr*0.03*d2),borderColor:'#2ecc71',borderDash:[2,2],pointRadius:0},
+            {label:"V=4%",data:Array(len).fill(fcr*0.04*d2),borderColor:'#3498db',borderDash:[2,2],pointRadius:0},
+            {label:"V=5%",data:Array(len).fill(fcr*0.05*d2),borderColor:COLORS.rangeV5,borderDash:[2,2],pointRadius:0},
+            {label:"V=6%",data:Array(len).fill(fcr*0.06*d2),borderColor:COLORS.rangeV6,borderDash:[2,2],pointRadius:0}
+        ]);
+        const c4Pts = getTrendEnhancedStyles(dC, dC.map((v,i) => v>dUp[i]?{b:COLORS.cusumHighBorder,f:COLORS.cusumHighFill}:(v<dLo[i]?{b:COLORS.alertBorder,f:COLORS.alertFill}:ns)));
+        // ← 第四張帶 callback，animation 完成後截圖
+        renderChart('c4','CUSUM累積和管制圖',labels,dC,c4Pts,[
+            {label:"+5%S(上基準線)",data:dUp,borderColor:'blue',borderDash:[2,2],pointRadius:0},
+            {label:"-5%S(下基準線)",data:dLo,borderColor:'red', borderDash:[2,2],pointRadius:0}
+        ], callback);
+    }
+
+    function closePrintReport() {
+        document.getElementById('printReport').classList.remove('show');
+    }
+
+    /* ═══════════════════════════════════════════════════
+       downloadPDF：用 jsPDF 直接生成 PDF 並下載
+       流程與 printReport 相同（確保 Canvas 可見後截圖）
+       然後用 jsPDF 逐頁排版輸出，相容 Android WebView
+    ═══════════════════════════════════════════════════ */
+    function downloadPDF() {
+        var statusEl = document.getElementById('pdf-status');
+        function showStatus(msg, color) {
+            if (statusEl) {
+                statusEl.style.display = 'block';
+                statusEl.style.background = color === 'red' ? '#fdecea' : '#eaf7ea';
+                statusEl.style.color = color === 'red' ? '#c0392b' : '#27ae60';
+                statusEl.style.border = '1px solid ' + (color === 'red' ? '#e74c3c' : '#27ae60');
+                statusEl.innerHTML = msg;
+            }
+        }
+
+        if (typeof window.jspdf === 'undefined' && typeof window.jsPDF === 'undefined') {
+            showStatus('❌ PDF 函式庫載入失敗，請確認網路連線後重試。', 'red');
+            return;
+        }
+
+        showStatus('⏳ 正在產生 PDF，請稍候…', 'green');
+
+        // 確保統計最新
+        runAnalysis();
+
+        // 收集報告資料
+        var fc     = parseFloat(document.getElementById('fc').value);
+        var cylSel = document.getElementById('cylinders').value;
+        var cylN   = getCylNum();
+        var d2     = getD2();
+        var fcrVal = document.getElementById('fcr').value || '-';
+        var now    = new Date();
+        var dateStr = now.toLocaleDateString('zh-TW', {year:'numeric', month:'2-digit', day:'2-digit'});
+        var timeStr = now.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+
+        // 暫切到 tab3 讓 Canvas 可見
+        var prevTab = 0;
+        document.querySelectorAll('.tab-btn').forEach(function(b, i) {
+            if (b.classList.contains('active')) prevTab = parseInt(b.dataset.tab) || 4;
+        });
+        document.querySelectorAll('.tab-btn').forEach(function(b) {
+            b.classList.toggle('active', b.dataset.tab === '3');
+        });
+        document.querySelectorAll('.tab-pane').forEach(function(p) {
+            p.classList.toggle('active', p.id === 'tab3');
+        });
+
+        requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+                _redrawChartsForPrint(function() {
+                    try {
+                        // ── 確保各圖分析文字已填入（ca-c1~ca-c4）──
+                        runAnalysis();
+
+                        var jsPDFLib = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+                        var doc = new jsPDFLib({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+                        // A4: 210 x 297mm, margins: 12mm each side → content width 186mm
+                        var PW = 186, ML = 12, MT = 14;
+                        var y = MT; // current y position
+
+                        function addPage() {
+                            doc.addPage();
+                            y = MT;
+                        }
+
+                        function checkY(needed) {
+                            if (y + needed > 285) { addPage(); }
+                        }
+
+                        // ── 標題 ──
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(16);
+                        doc.setTextColor(44, 62, 80);
+                        doc.text('ACI 214 混凝土抗壓強度品質管制報告', 105, y, {align:'center'});
+                        y += 8;
+
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(9);
+                        doc.setTextColor(80, 80, 80);
+                        var subLines = [
+                            'fc\' = ' + fc + ' kgf/cm²   /   fcr\' = ' + fcrVal + ' kgf/cm²',
+                            '每組試體個數：' + cylSel + ' 個 (d2 = ' + d2 + ')   /   報告編製：' + dateStr + ' ' + timeStr
+                        ];
+                        subLines.forEach(function(line) {
+                            doc.text(line, 105, y, {align:'center'});
+                            y += 5;
+                        });
+
+                        doc.setDrawColor(44, 62, 80);
+                        doc.setLineWidth(0.5);
+                        doc.line(ML, y, ML + PW, y);
+                        y += 6;
+
+                        // ── 統計摘要卡片 ──
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11);
+                        doc.setTextColor(44, 62, 80);
+                        doc.text('一、統計摘要', ML, y);
+                        y += 6;
+
+                        var dashEl = document.getElementById('dash');
+                        var cards = dashEl ? dashEl.querySelectorAll('.card') : [];
+                        var cardW = PW / 4 - 2;
+                        var cardColors = [[52,152,219],[52,152,219],[52,152,219],[52,152,219]];
+                        cards.forEach(function(card, idx) {
+                            var cx = ML + idx * (cardW + 2.5);
+                            doc.setDrawColor(220,220,220);
+                            doc.setFillColor(255,255,255);
+                            doc.roundedRect(cx, y, cardW, 18, 2, 2, 'FD');
+                            // left accent bar
+                            doc.setFillColor(52,152,219);
+                            doc.rect(cx, y, 1.5, 18, 'F');
+                            var lbl = card.querySelector('.lbl') ? card.querySelector('.lbl').innerText : '';
+                            var val = card.querySelector('.val') ? card.querySelector('.val').innerText : '';
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(7.5);
+                            doc.setTextColor(120,120,120);
+                            doc.text(lbl, cx + 4, y + 5);
+                            doc.setFont('helvetica', 'bold');
+                            doc.setFontSize(13);
+                            doc.setTextColor(44,62,80);
+                            doc.text(val, cx + 4, y + 13);
+                        });
+                        y += 22;
+
+                        // ── ACI 評級 ──
+                        checkY(30);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11);
+                        doc.setTextColor(44,62,80);
+                        doc.text('二、ACI 214R-11 品質管制等級評定', ML, y);
+                        y += 6;
+
+                        var stdRows = document.querySelectorAll('.std-tbl tr');
+                        var colW = [36, 30, 30, 28, 28, 28];
+                        var rowH = 8;
+                        var gradeColors = [[39,174,96],[46,204,113],[52,152,219],[243,156,18],[192,57,43]];
+                        stdRows.forEach(function(tr, ri) {
+                            var cells = tr.querySelectorAll('th, td');
+                            var cx2 = ML;
+                            cells.forEach(function(cell, ci) {
+                                var w = colW[ci] || 28;
+                                var isHeader = cell.tagName === 'TH';
+                                var isHighlight = cell.classList.contains('highlight');
+                                if (isHeader) {
+                                    var bgStyle = cell.getAttribute('style') || '';
+                                    var bgMatch = bgStyle.match(/background.*?#([0-9a-f]{6})/i);
+                                    if (bgMatch) {
+                                        var hex = bgMatch[1];
+                                        var r2 = parseInt(hex.substr(0,2),16);
+                                        var g2 = parseInt(hex.substr(2,2),16);
+                                        var b2 = parseInt(hex.substr(4,2),16);
+                                        doc.setFillColor(r2,g2,b2);
+                                    } else {
+                                        doc.setFillColor(44,62,80);
+                                    }
+                                    doc.setTextColor(255,255,255);
+                                } else if (isHighlight) {
+                                    doc.setFillColor(255,243,205);
+                                    doc.setTextColor(211,84,0);
+                                } else {
+                                    doc.setFillColor(248,249,250);
+                                    doc.setTextColor(60,60,60);
+                                }
+                                doc.setDrawColor(200,200,200);
+                                doc.rect(cx2, y, w, rowH, isHeader ? 'FD' : 'FD');
+                                doc.setFont('helvetica', isHighlight ? 'bold' : 'normal');
+                                doc.setFontSize(7.5);
+                                var txt = cell.innerText.replace(/\n/g,' ').trim();
+                                doc.text(txt, cx2 + w/2, y + rowH/2 + 1, {align:'center', maxWidth: w-2});
+                                cx2 += w;
+                            });
+                            y += rowH;
+                        });
+                        y += 4;
+
+                        // ── 自動判讀 ──
+                        var autoEl = document.getElementById('auto-analysis');
+                        if (autoEl && autoEl.innerText.trim()) {
+                            checkY(30);
+                            doc.setFont('helvetica', 'bold');
+                            doc.setFontSize(11);
+                            doc.setTextColor(44,62,80);
+                            doc.text('三、評級結果與綜合建議', ML, y);
+                            y += 6;
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(8.5);
+                            doc.setTextColor(60,60,60);
+                            var autoText = autoEl.innerText.replace(/[🚨⚠️✅ℹ️●►]/g, '').trim();
+                            var autoLines = doc.splitTextToSize(autoText, PW);
+                            autoLines.forEach(function(line) {
+                                checkY(5);
+                                doc.text(line, ML, y);
+                                y += 5;
+                            });
+                            y += 3;
+                        }
+
+                        // ── 數據明細表 ──
+                        checkY(20);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(11);
+                        doc.setTextColor(44,62,80);
+                        doc.text('四、抗壓強度數據明細', ML, y);
+                        y += 6;
+
+                        var tblRows2 = document.querySelectorAll('#tbody tr');
+                        var dataRowH = 6.5;
+                        var headers2 = ['No.','試驗日期'];
+                        for (var xi = 1; xi <= cylN; xi++) headers2.push('X'+xi);
+                        headers2 = headers2.concat(['平均','全距','MA(3)','MR(10)','CUSUM','個別','平均']);
+                        var fixedCols = [10, 22];
+                        for (var xi2 = 0; xi2 < cylN; xi2++) fixedCols.push(12);
+                        fixedCols = fixedCols.concat([12,10,12,12,14,10,10]);
+                        var totalW = fixedCols.reduce(function(a,b){return a+b;}, 0);
+                        var scale2 = PW / totalW;
+                        var scaledCols = fixedCols.map(function(w){return w*scale2;});
+
+                        // Header row
+                        var hx = ML;
+                        doc.setFillColor(44,62,80);
+                        doc.setTextColor(255,255,255);
+                        doc.setFont('helvetica','bold');
+                        doc.setFontSize(7);
+                        headers2.forEach(function(h, hi) {
+                            doc.rect(hx, y, scaledCols[hi], dataRowH, 'FD');
+                            doc.text(h, hx + scaledCols[hi]/2, y + dataRowH/2 + 1, {align:'center'});
+                            hx += scaledCols[hi];
+                        });
+                        y += dataRowH;
+
+                        var rowNum2 = 0;
+                        tblRows2.forEach(function(row) {
+                            var vals2 = [];
+                            for (var vi = 1; vi <= cylN; vi++) {
+                                var inp2 = row.querySelector('.v'+vi);
+                                vals2.push(inp2 ? (inp2.value || '') : '');
+                            }
+                            if (vals2.every(function(v){return !v;})) return;
+                            rowNum2++;
+                            checkY(dataRowH + 1);
+                            var dt2 = row.querySelector('.test-date') ? row.querySelector('.test-date').value : '';
+                            var avg2 = row.querySelector('.res-avg') ? row.querySelector('.res-avg').innerText : '-';
+                            var rng2 = row.querySelector('.res-rng') ? row.querySelector('.res-rng').innerText : '-';
+                            var ma2  = row.querySelector('.res-ma')  ? row.querySelector('.res-ma').innerText : '-';
+                            var mr2  = row.querySelector('.res-mr')  ? row.querySelector('.res-mr').innerText : '-';
+                            var cs2  = row.querySelector('.res-cusum')? row.querySelector('.res-cusum').innerText : '-';
+                            var c1t  = row.querySelector('.chk1')    ? row.querySelector('.chk1').innerText : '-';
+                            var c2t  = row.querySelector('.chk2')    ? row.querySelector('.chk2').innerText : '-';
+                            var cellData = [String(rowNum2), dt2].concat(vals2).concat([avg2,rng2,ma2,mr2,cs2,c1t,c2t]);
+                            var rowBg = rowNum2 % 2 === 0 ? [245,245,245] : [255,255,255];
+                            doc.setFillColor(rowBg[0],rowBg[1],rowBg[2]);
+                            doc.setFont('helvetica','normal');
+                            doc.setFontSize(7);
+                            var rx2 = ML;
+                            cellData.forEach(function(cell2, ci2) {
+                                var isOK = cell2.trim() === 'OK';
+                                var isNG = cell2.trim() === 'NG';
+                                doc.setTextColor(isOK ? 39 : isNG ? 192 : 60, isOK ? 174 : isNG ? 57 : 60, isOK ? 96 : isNG ? 43 : 60);
+                                doc.setDrawColor(220,220,220);
+                                doc.rect(rx2, y, scaledCols[ci2], dataRowH, 'FD');
+                                doc.text(String(cell2), rx2 + scaledCols[ci2]/2, y + dataRowH/2 + 1, {align:'center'});
+                                rx2 += scaledCols[ci2];
+                            });
+                            y += dataRowH;
+                        });
+                        y += 4;
+
+                        // ── 四張管制圖 (各佔一頁) ──
+                        var chartIds = ['c1','c2','c3','c4'];
+                        var chartTitles = ['個別強度管制圖','3組移動平均強度管制圖','10組移動平均全距管制圖','CUSUM累積和管制圖'];
+                        chartIds.forEach(function(cid, ci3) {
+                            addPage();
+                            doc.setFont('helvetica','bold');
+                            doc.setFontSize(11);
+                            doc.setTextColor(44,62,80);
+                            doc.text('五-'+(ci3+1)+'、'+chartTitles[ci3], ML, y);
+                            y += 6;
+
+                            var canvas3 = document.getElementById(cid);
+                            if (canvas3 && canvas3.width > 0) {
+                                var imgData = canvas3.toDataURL('image/jpeg', 0.92);
+                                var imgH = PW * canvas3.height / canvas3.width;
+                                if (imgH > 220) imgH = 220;
+                                doc.addImage(imgData, 'JPEG', ML, y, PW, imgH);
+                                y += imgH + 4;
+                            }
+
+                            // 圖下方分析文字
+                            var caEl = document.getElementById('ca-'+cid);
+                            if (caEl && caEl.innerText.trim()) {
+                                doc.setFont('helvetica','normal');
+                                doc.setFontSize(8.5);
+                                doc.setTextColor(60,60,60);
+                                var caText = caEl.innerText.replace(/[🚨⚠️✅ℹ️●►]/g,'').trim();
+                                var caLines = doc.splitTextToSize(caText, PW);
+                                caLines.forEach(function(line) {
+                                    checkY(5);
+                                    doc.text(line, ML, y);
+                                    y += 5;
+                                });
+                            }
+                        });
+
+                        // ── 頁腳 ──
+                        var totalPages = doc.getNumberOfPages();
+                        for (var pi = 1; pi <= totalPages; pi++) {
+                            doc.setPage(pi);
+                            doc.setFont('helvetica','normal');
+                            doc.setFontSize(7.5);
+                            doc.setTextColor(150,150,150);
+                            doc.text('程式設計：高科大張朝順 / ACI 214 混凝土品質管制圖 V2.01 / 報告編製：'+dateStr,
+                                105, 292, {align:'center'});
+                            doc.text(pi+' / '+totalPages, 200, 292, {align:'right'});
+                        }
+
+                        // ── 輸出 ──
+                        var fileName = 'CsQC_Report_' + dateStr.replace(/\//g,'') + '.pdf';
+                        doc.save(fileName);
+
+                        // 恢復分頁
+                        document.querySelectorAll('.tab-btn').forEach(function(b) {
+                            b.classList.toggle('active', parseInt(b.dataset.tab) === prevTab);
+                        });
+                        document.querySelectorAll('.tab-pane').forEach(function(p) {
+                            p.classList.toggle('active', p.id === 'tab'+prevTab);
+                        });
+
+                        showStatus('✅ PDF 已成功下載：' + fileName, 'green');
+
+                    } catch(err) {
+                        // 恢復分頁
+                        document.querySelectorAll('.tab-btn').forEach(function(b) {
+                            b.classList.toggle('active', parseInt(b.dataset.tab) === prevTab);
+                        });
+                        document.querySelectorAll('.tab-pane').forEach(function(p) {
+                            p.classList.toggle('active', p.id === 'tab'+prevTab);
+                        });
+                        showStatus('❌ PDF 產生失敗：' + err.message, 'red');
+                        console.error('PDF error:', err);
+                    }
+                });
+            });
+        });
+    }
+</script>
+
+</body>
+</html>
